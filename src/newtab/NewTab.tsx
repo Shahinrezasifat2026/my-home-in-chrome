@@ -85,6 +85,8 @@ import {
   Wind,
   Droplets,
   RefreshCw,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 
 const WeatherConditionIcon: React.FC<{ code: number; isDay?: boolean; className?: string }> = ({
@@ -360,6 +362,7 @@ export function NewTab() {
   const [searchCategory, setSearchCategory] = useState('web');
   const [searchQuery, setSearchQuery] = useState('');
   const [bookmarkSearch, setBookmarkSearch] = useState('');
+  const [bookmarkViewMode, setBookmarkViewMode] = useState<'grid' | 'list'>('grid');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragEngineId, setDragEngineId] = useState<string | null>(null);
@@ -1743,47 +1746,94 @@ export function NewTab() {
             : filteredBookmarks;
 
           return (
-            <div className="flex-1 flex flex-col p-6 animate-fade-in overflow-y-auto">
+            <div className="flex-1 flex flex-col p-6 sm:p-8 animate-fade-in overflow-y-auto">
               {/* Header & Toolbar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-zinc-900/[0.08] dark:border-zinc-100/[0.08]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-5 border-b border-[#8ECAE6]/30 dark:border-[#219EBC]/25">
                 <div className="flex items-center gap-3 pl-10 lg:pl-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 border border-[#8ECAE6]/40 dark:border-[#219EBC]/35 flex items-center justify-center shrink-0">
+                    <BookmarkIcon className="w-5 h-5 text-[#219EBC] dark:text-[#FFB703]" strokeWidth={1.75} />
+                  </div>
                   <div>
-                    <h2 className="text-[20px] font-semibold text-[#18181b] dark:text-[#f4f4f5] tracking-[-0.01em] leading-tight">
-                      {currentFolder ? currentFolder.name : 'All bookmarks'}
-                    </h2>
-                    <p className="text-[12px] font-mono text-[#71717a] mt-0.5 tabular-nums">
-                      {visibleBookmarks.length} bookmark{visibleBookmarks.length === 1 ? '' : 's'}
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-[20px] font-semibold text-[#023047] dark:text-[#8ECAE6] tracking-[-0.015em] leading-tight">
+                        {currentFolder ? currentFolder.name : 'All bookmarks'}
+                      </h2>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums bg-[#8ECAE6]/25 dark:bg-[#219EBC]/25 text-[#023047] dark:text-[#8ECAE6]">
+                        {visibleBookmarks.length}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-[#219EBC] dark:text-[#8ECAE6]/70 mt-0.5">
+                      {currentFolder ? 'Folder collection' : 'Organized bookmarks & quick links'}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 sm:w-56">
-                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#71717a] pointer-events-none" strokeWidth={1.5} />
+                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#219EBC] pointer-events-none" strokeWidth={1.75} />
                     <input
                       type="text"
                       value={bookmarkSearch}
                       onChange={(e) => setBookmarkSearch(e.target.value)}
                       placeholder="Filter bookmarks"
-                      className="ios-input pl-9 pr-8 h-9"
+                      className="w-full h-9 pl-9 pr-8 rounded-xl text-[13px] bg-white/85 dark:bg-[#023047]/80 border border-[#8ECAE6]/45 dark:border-[#219EBC]/40 text-[#023047] dark:text-[#8ECAE6] placeholder-[#219EBC]/60 focus:outline-none focus:border-[#219EBC]"
                     />
                     {bookmarkSearch && (
                       <button
                         type="button"
                         onClick={() => setBookmarkSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#18181b] dark:hover:text-[#f4f4f5]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#219EBC] hover:text-[#023047] dark:hover:text-[#FFB703]"
                       >
-                        <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </button>
                     )}
                   </div>
 
+                  {/* Grid / List View Switcher */}
+                  <div className="flex items-center p-0.5 rounded-xl bg-[#8ECAE6]/15 dark:bg-[#219EBC]/15 border border-[#8ECAE6]/35 dark:border-[#219EBC]/30">
+                    <button
+                      type="button"
+                      onClick={() => setBookmarkViewMode('grid')}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                        bookmarkViewMode === 'grid'
+                          ? 'bg-white dark:bg-[#023047] text-[#023047] dark:text-[#FFB703] shadow-sm'
+                          : 'text-[#219EBC] dark:text-[#8ECAE6]/70 hover:text-[#023047]'
+                      }`}
+                      title="Grid view"
+                    >
+                      <LayoutGrid className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBookmarkViewMode('list')}
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                        bookmarkViewMode === 'list'
+                          ? 'bg-white dark:bg-[#023047] text-[#023047] dark:text-[#FFB703] shadow-sm'
+                          : 'text-[#219EBC] dark:text-[#8ECAE6]/70 hover:text-[#023047]'
+                      }`}
+                      title="List view"
+                    >
+                      <List className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleImport}
+                    disabled={importing}
+                    className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#8ECAE6]/20 hover:bg-[#8ECAE6]/35 dark:bg-[#219EBC]/20 dark:hover:bg-[#219EBC]/35 text-[#023047] dark:text-[#8ECAE6] text-[12.5px] font-medium transition-colors disabled:opacity-50 shrink-0"
+                    title="Import Chrome bookmarks with folders"
+                  >
+                    <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span className="hidden sm:inline">{importing ? 'Importing…' : 'Import Chrome'}</span>
+                  </button>
+
                   <button
                     onClick={() => setShowForm(true)}
-                    className="ios-btn-primary px-3 h-9 gap-2 shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[12.5px] font-semibold transition-colors shrink-0"
                   >
-                    <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    Add bookmark
+                    <Plus className="w-4 h-4" strokeWidth={2} />
+                    <span>Add bookmark</span>
                   </button>
                 </div>
               </div>
@@ -1795,24 +1845,24 @@ export function NewTab() {
               <div className="flex-1 overflow-y-auto min-h-0 pr-1 pb-24 flex flex-col">
                 {visibleBookmarks.length === 0 ? (
                   <div className="flex-1 flex items-center justify-center py-12">
-                    <div className="ios-card max-w-sm w-full p-6 text-center">
-                      <div className="w-10 h-10 rounded-lg bg-[#f0f0ed] dark:bg-[#1f2228] border border-zinc-900/[0.06] dark:border-zinc-100/[0.06] flex items-center justify-center mx-auto mb-3">
-                        <BookmarkIcon className="w-5 h-5 text-[#71717a]" strokeWidth={1.5} />
+                    <div className="rounded-3xl bg-white/85 dark:bg-[#023047]/80 border border-[#8ECAE6]/45 dark:border-[#219EBC]/35 shadow-[0_16px_40px_rgba(2,48,71,0.10)] max-w-sm w-full p-7 text-center">
+                      <div className="w-12 h-12 rounded-2xl bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 flex items-center justify-center mx-auto mb-3.5">
+                        <BookmarkIcon className="w-6 h-6 text-[#219EBC] dark:text-[#FFB703]" strokeWidth={1.75} />
                       </div>
-                      <p className="text-[15px] font-semibold text-[#18181b] dark:text-[#f4f4f5]">
+                      <p className="text-[16px] font-semibold text-[#023047] dark:text-[#8ECAE6]">
                         {bookmarkSearch ? 'No matching bookmarks' : 'No bookmarks yet'}
                       </p>
-                      <p className="text-[13px] text-[#71717a] mt-1">
+                      <p className="text-[12.5px] text-[#219EBC] dark:text-[#8ECAE6]/75 mt-1">
                         {bookmarkSearch
                           ? 'Try a different keyword or clear the filter'
-                          : 'Save links with folders and tags, or import from your browser'}
+                          : 'Add a bookmark or import your Chrome bookmarks with folders'}
                       </p>
                       <div className="flex items-center justify-center gap-2 mt-5">
                         {bookmarkSearch ? (
                           <button
                             type="button"
                             onClick={() => setBookmarkSearch('')}
-                            className="ios-btn px-3 h-9 bg-[#f0f0ed] dark:bg-[#1f2228] text-[#18181b] dark:text-[#f4f4f5] hover:bg-zinc-900/[0.08] dark:hover:bg-zinc-100/[0.08]"
+                            className="px-4 h-9 rounded-xl bg-[#8ECAE6]/20 text-[#023047] dark:text-[#8ECAE6] text-[12.5px] font-medium hover:bg-[#8ECAE6]/35 transition-colors"
                           >
                             Clear filter
                           </button>
@@ -1821,27 +1871,27 @@ export function NewTab() {
                             <button
                               type="button"
                               onClick={() => setShowForm(true)}
-                              className="ios-btn-primary px-3 h-9 gap-2"
+                              className="inline-flex items-center gap-1.5 px-4 h-9 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[12.5px] font-semibold transition-colors"
                             >
-                              <Plus className="w-4 h-4" strokeWidth={1.5} />
+                              <Plus className="w-4 h-4" strokeWidth={2} />
                               Add bookmark
                             </button>
                             <button
                               type="button"
                               onClick={handleImport}
                               disabled={importing}
-                              className="ios-btn px-3 h-9 gap-2 bg-[#f0f0ed] dark:bg-[#1f2228] text-[#18181b] dark:text-[#f4f4f5] border border-zinc-900/[0.08] dark:border-zinc-100/[0.08] hover:bg-zinc-900/[0.06] dark:hover:bg-zinc-100/[0.06] disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#8ECAE6]/20 hover:bg-[#8ECAE6]/35 dark:bg-[#219EBC]/25 text-[#023047] dark:text-[#8ECAE6] text-[12.5px] font-medium transition-colors disabled:opacity-50"
                             >
-                              <Upload className="w-4 h-4 text-[#71717a]" strokeWidth={1.5} />
-                              {importing ? 'Importing' : 'Import'}
+                              <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
+                              {importing ? 'Importing…' : 'Import Chrome'}
                             </button>
                           </>
                         )}
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 gap-5 sm:gap-6 justify-items-center pt-2">
+                ) : bookmarkViewMode === 'grid' ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 gap-5 sm:gap-6 justify-items-center pt-3">
                     {visibleBookmarks.map((bookmark) => (
                       <BookmarkCard
                         key={bookmark.id}
@@ -1855,6 +1905,65 @@ export function NewTab() {
                         isDropTarget={dropBookmarkTarget === bookmark.id}
                       />
                     ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2 pt-2 max-w-4xl">
+                    {visibleBookmarks.map((bookmark) => {
+                      let domain = bookmark.url;
+                      try {
+                        domain = new URL(bookmark.url).hostname.replace('www.', '');
+                      } catch {}
+                      const faviconSrc =
+                        (bookmark.favicon && !bookmark.favicon.includes('favicon-dark') ? bookmark.favicon : '') ||
+                        `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+                      return (
+                        <div
+                          key={bookmark.id}
+                          className="group flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-[#023047]/75 border border-[#8ECAE6]/40 dark:border-[#219EBC]/30 hover:border-[#219EBC] transition-colors"
+                        >
+                          <img
+                            src={faviconSrc}
+                            alt=""
+                            className="w-6 h-6 rounded-lg object-contain shrink-0"
+                          />
+                          <a
+                            href={bookmark.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 min-w-0"
+                          >
+                            <div className="text-[13.5px] font-semibold text-[#023047] dark:text-[#8ECAE6] group-hover:text-[#219EBC] dark:group-hover:text-[#FFB703] truncate">
+                              {bookmark.title}
+                            </div>
+                            <div className="text-[11.5px] text-[#219EBC] dark:text-[#8ECAE6]/70 truncate">
+                              {domain}
+                            </div>
+                          </a>
+                          {bookmark.tags && bookmark.tags.length > 0 && (
+                            <div className="hidden sm:flex items-center gap-1">
+                              {bookmark.tags.slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 text-[#023047] dark:text-[#8ECAE6]"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              type="button"
+                              onClick={() => handleEditBm(bookmark)}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center text-[#219EBC] hover:bg-[#8ECAE6]/20 transition-colors"
+                              title="Edit"
+                            >
+                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChromeProfileInfo, getChromeProfileInfo } from '../../utils/profile';
 import { saveSettings, loadAllData } from '../../utils/storage';
-import { importFromJson } from '../../utils/importExport';
+import { importFromJson, importFromChrome } from '../../utils/importExport';
 import { connectLocalDatabaseFile, openExistingLocalDatabaseFile } from '../../utils/localDatabase';
-import { Mail, Sparkles, Camera, HardDrive, ArrowRight, ArrowLeft, Check, User } from 'lucide-react';
+import { Mail, Sparkles, Camera, HardDrive, ArrowRight, ArrowLeft, Check, User, Bookmark } from 'lucide-react';
 
 interface ProfileSplashProps {
   subtitle?: string;
@@ -97,6 +97,8 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
   const [dbConnectedName, setDbConnectedName] = useState('');
   const [dbMessage, setDbMessage] = useState('');
   const [dbError, setDbError] = useState('');
+  const [chromeImportedMsg, setChromeImportedMsg] = useState('');
+  const [chromeImporting, setChromeImporting] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
 
@@ -150,6 +152,19 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
     setDbMessage(`Live database created: ${res.name}`);
   };
 
+  const handleImportChromeBookmarks = async () => {
+    setDbError('');
+    setChromeImporting(true);
+    try {
+      const res = await importFromChrome();
+      setChromeImportedMsg(`Imported ${res.folders} folders & ${res.bookmarks} bookmarks`);
+    } catch {
+      setDbError('Could not read Chrome bookmarks');
+    } finally {
+      setChromeImporting(false);
+    }
+  };
+
   const handleFinish = async () => {
     setFinishing(true);
     const trimmedName = nameInput.trim();
@@ -160,7 +175,7 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
       });
     }
     await markWelcomeShown();
-    if (dbConnectedName) {
+    if (dbConnectedName || chromeImportedMsg) {
       window.location.reload();
       return;
     }
@@ -317,19 +332,45 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
           </div>
         )}
 
-        {/* Step 3: Live Database Connection */}
+        {/* Step 3: Chrome Bookmarks & Live Database */}
         {step === 3 && (
           <div className="space-y-4">
             <div>
               <h2 className="text-[20px] font-semibold text-[#023047] dark:text-[#8ECAE6] tracking-tight">
-                Live Database
+                Bookmarks &amp; Database
               </h2>
               <p className="text-[12.5px] text-[#219EBC] dark:text-[#8ECAE6]/75 mt-1">
-                If you saved a live database file previously, select it to restore everything automatically.
+                Import your Chrome bookmarks with folders in one click, or restore a saved live database.
               </p>
             </div>
 
             <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleImportChromeBookmarks}
+                disabled={chromeImporting || Boolean(chromeImportedMsg)}
+                className="w-full flex items-center gap-3 p-3.5 rounded-2xl border border-[#FFB703]/55 dark:border-[#FFB703]/45 bg-[#FFB703]/10 dark:bg-[#FFB703]/15 hover:border-[#FB8500] text-left transition-colors disabled:opacity-75"
+              >
+                <div className="w-10 h-10 rounded-xl bg-[#FFB703]/25 flex items-center justify-center shrink-0">
+                  <Bookmark className="w-5 h-5 text-[#FB8500] dark:text-[#FFB703]" strokeWidth={1.75} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[13px] font-semibold text-[#023047] dark:text-[#8ECAE6]">
+                    {chromeImporting
+                      ? 'Importing Chrome Bookmarks…'
+                      : chromeImportedMsg
+                        ? 'Chrome Bookmarks Imported'
+                        : 'Import Chrome Bookmarks (with Folders)'}
+                  </div>
+                  <div className="text-[11.5px] text-[#219EBC] dark:text-[#8ECAE6]/75 truncate">
+                    {chromeImportedMsg || 'Keep your exact Chrome folder structure'}
+                  </div>
+                </div>
+                {chromeImportedMsg && (
+                  <Check className="w-4 h-4 text-[#219EBC] dark:text-[#FFB703] shrink-0" strokeWidth={2.2} />
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={handleConnectExistingDb}
@@ -353,8 +394,8 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
                 onClick={handleCreateNewDb}
                 className="w-full flex items-center gap-3 p-3 rounded-2xl border border-[#8ECAE6]/30 dark:border-[#219EBC]/30 hover:border-[#219EBC]/60 text-left transition-colors"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#FFB703]/20 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-4 h-4 text-[#FB8500] dark:text-[#FFB703]" strokeWidth={1.75} />
+                <div className="w-9 h-9 rounded-xl bg-[#8ECAE6]/20 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-4 h-4 text-[#219EBC] dark:text-[#8ECAE6]" strokeWidth={1.75} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-[12.5px] font-semibold text-[#023047] dark:text-[#8ECAE6]">
