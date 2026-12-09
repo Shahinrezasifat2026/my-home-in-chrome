@@ -6,8 +6,8 @@ title Install My Home in Chrome Extension
 set "EXT_DIR=%~dp0"
 if "%EXT_DIR:~-1%"=="\" set "EXT_DIR=%EXT_DIR:~0,-1%"
 
-:: Copy extension folder path to clipboard for instant Load Unpacked
-echo %EXT_DIR%| clip
+:: Copy extension folder path cleanly (no trailing newline/space) to clipboard
+powershell -NoProfile -Command "Set-Clipboard -Value '%EXT_DIR%'" >nul 2>&1
 
 echo ==================================================
 echo   My Home in Chrome - Extension Installer
@@ -76,11 +76,12 @@ if defined P_COUNT (
   )
 )
 
-echo   Launching browser...
-echo   If the extension does not appear automatically:
-echo     1. Turn ON "Developer mode" ^(top-right^)
+echo   Launching Chrome on selected profile...
+echo.
+echo   To finish adding the extension in 3 seconds:
+echo     1. Turn ON "Developer mode" ^(top-right of chrome://extensions^)
 echo     2. Click "Load unpacked"
-echo     3. Press Ctrl+V and press Enter
+echo     3. Press Ctrl+V ^(path is already copied!^) and press Enter
 echo.
 
 if defined PROFILE_DIR (
@@ -88,5 +89,6 @@ if defined PROFILE_DIR (
 ) else (
   start "" "%BROWSER%" --load-extension="%EXT_DIR%" "chrome://extensions/"
 )
-timeout /t 2 >nul
+echo   Press any key after you finish, or close this window.
+pause >nul
 exit /b 0
