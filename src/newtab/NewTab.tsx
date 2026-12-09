@@ -1426,17 +1426,27 @@ export function NewTab() {
                     </div>
 
                     {/* Clock */}
-                    <div className="flex items-baseline gap-1">
-                      <span className="text-[64px] sm:text-[84px] font-light text-[#023047] dark:text-[#8ECAE6] leading-none tracking-[-0.03em] tabular-nums">
-                        {t.hh}<span className="text-[#219EBC]">:</span>{t.mm}
-                      </span>
-                      <div className="flex flex-col items-start gap-1 ml-1.5">
-                        <span className="text-[11px] font-semibold tracking-wide px-2 py-0.5 rounded-full bg-[#219EBC]/20 text-[#023047] dark:text-[#8ECAE6]">
-                          {t.period}
+                    <div className="flex flex-col items-center">
+                      <div className="flex items-end gap-2.5">
+                        <span className="text-[64px] sm:text-[84px] font-medium text-[#023047] dark:text-[#8ECAE6] leading-[0.9] tracking-[-0.04em] tabular-nums">
+                          {t.hh}
+                          <span className="text-[#219EBC] mx-0.5 font-light">:</span>
+                          {t.mm}
                         </span>
-                        <span className="text-[11px] font-mono font-semibold tabular-nums px-2 py-0.5 rounded-full bg-[#FFB703]/20 text-[#023047] dark:text-[#FFB703]">
-                          {t.ss}s
-                        </span>
+                        <div className="flex flex-col items-start justify-end pb-1.5 leading-none gap-1">
+                          <span className="text-[12px] font-semibold tracking-[0.14em] text-[#FB8500] dark:text-[#FFB703]">
+                            {t.period}
+                          </span>
+                          <span className="text-[20px] sm:text-[24px] font-mono font-normal tabular-nums text-[#219EBC] dark:text-[#8ECAE6]/75">
+                            {t.ss}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full h-[2px] mt-3 rounded-full bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 overflow-hidden">
+                        <div
+                          className="h-full bg-[#219EBC] dark:bg-[#FFB703] transition-[width] duration-300 ease-linear"
+                          style={{ width: `${(now.getSeconds() / 59) * 100}%` }}
+                        />
                       </div>
                     </div>
                   </div>
