@@ -86,8 +86,6 @@ import {
   Wind,
   Droplets,
   RefreshCw,
-  LayoutGrid,
-  List,
 } from 'lucide-react';
 
 const WeatherConditionIcon: React.FC<{ code: number; isDay?: boolean; className?: string }> = ({
@@ -364,7 +362,6 @@ export function NewTab() {
   const [searchCategory, setSearchCategory] = useState('web');
   const [searchQuery, setSearchQuery] = useState('');
   const [bookmarkSearch, setBookmarkSearch] = useState('');
-  const [bookmarkViewMode, setBookmarkViewMode] = useState<'grid' | 'list'>('grid');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragEngineId, setDragEngineId] = useState<string | null>(null);
@@ -1791,45 +1788,6 @@ export function NewTab() {
                     )}
                   </div>
 
-                  {/* Grid / List View Switcher */}
-                  <div className="flex items-center p-0.5 rounded-xl bg-[#8ECAE6]/15 dark:bg-[#219EBC]/15 border border-[#8ECAE6]/35 dark:border-[#219EBC]/30">
-                    <button
-                      type="button"
-                      onClick={() => setBookmarkViewMode('grid')}
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                        bookmarkViewMode === 'grid'
-                          ? 'bg-white dark:bg-[#023047] text-[#023047] dark:text-[#FFB703] shadow-sm'
-                          : 'text-[#219EBC] dark:text-[#8ECAE6]/70 hover:text-[#023047]'
-                      }`}
-                      title="Grid view"
-                    >
-                      <LayoutGrid className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBookmarkViewMode('list')}
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                        bookmarkViewMode === 'list'
-                          ? 'bg-white dark:bg-[#023047] text-[#023047] dark:text-[#FFB703] shadow-sm'
-                          : 'text-[#219EBC] dark:text-[#8ECAE6]/70 hover:text-[#023047]'
-                      }`}
-                      title="List view"
-                    >
-                      <List className="w-4 h-4" strokeWidth={1.75} />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleImport}
-                    disabled={importing}
-                    className="inline-flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#8ECAE6]/20 hover:bg-[#8ECAE6]/35 dark:bg-[#219EBC]/20 dark:hover:bg-[#219EBC]/35 text-[#023047] dark:text-[#8ECAE6] text-[12.5px] font-medium transition-colors disabled:opacity-50 shrink-0"
-                    title="Import Chrome bookmarks with folders"
-                  >
-                    <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    <span className="hidden sm:inline">{importing ? 'Importing…' : 'Import Chrome'}</span>
-                  </button>
-
                   <button
                     onClick={() => setShowForm(true)}
                     className="inline-flex items-center gap-1.5 px-3.5 h-9 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[12.5px] font-semibold transition-colors shrink-0"
@@ -1892,7 +1850,7 @@ export function NewTab() {
                       </div>
                     </div>
                   </div>
-                ) : bookmarkViewMode === 'grid' ? (
+                ) : (
                   <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 gap-5 sm:gap-6 justify-items-center pt-3">
                     {visibleBookmarks.map((bookmark) => (
                       <BookmarkCard
@@ -1907,65 +1865,6 @@ export function NewTab() {
                         isDropTarget={dropBookmarkTarget === bookmark.id}
                       />
                     ))}
-                  </div>
-                ) : (
-                  <div className="space-y-2 pt-2 max-w-4xl">
-                    {visibleBookmarks.map((bookmark) => {
-                      let domain = bookmark.url;
-                      try {
-                        domain = new URL(bookmark.url).hostname.replace('www.', '');
-                      } catch {}
-                      const faviconSrc =
-                        (bookmark.favicon && !bookmark.favicon.includes('favicon-dark') ? bookmark.favicon : '') ||
-                        `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-                      return (
-                        <div
-                          key={bookmark.id}
-                          className="group flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-[#023047]/75 border border-[#8ECAE6]/40 dark:border-[#219EBC]/30 hover:border-[#219EBC] transition-colors"
-                        >
-                          <img
-                            src={faviconSrc}
-                            alt=""
-                            className="w-6 h-6 rounded-lg object-contain shrink-0"
-                          />
-                          <a
-                            href={bookmark.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex-1 min-w-0"
-                          >
-                            <div className="text-[13.5px] font-semibold text-[#023047] dark:text-[#8ECAE6] group-hover:text-[#219EBC] dark:group-hover:text-[#FFB703] truncate">
-                              {bookmark.title}
-                            </div>
-                            <div className="text-[11.5px] text-[#219EBC] dark:text-[#8ECAE6]/70 truncate">
-                              {domain}
-                            </div>
-                          </a>
-                          {bookmark.tags && bookmark.tags.length > 0 && (
-                            <div className="hidden sm:flex items-center gap-1">
-                              {bookmark.tags.slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 text-[#023047] dark:text-[#8ECAE6]"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button
-                              type="button"
-                              onClick={() => handleEditBm(bookmark)}
-                              className="w-7 h-7 rounded-lg flex items-center justify-center text-[#219EBC] hover:bg-[#8ECAE6]/20 transition-colors"
-                              title="Edit"
-                            >
-                              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
                   </div>
                 )}
               </div>
