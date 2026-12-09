@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChromeProfileInfo, getChromeProfileInfo } from '../../utils/profile';
-import { saveSettings, loadAllData } from '../../utils/storage';
+import { saveSettings, loadAllData, saveAllData } from '../../utils/storage';
 import { importFromJson, importFromChrome } from '../../utils/importExport';
 import { connectLocalDatabaseFile, openExistingLocalDatabaseFile } from '../../utils/localDatabase';
 import { Mail, Sparkles, Camera, HardDrive, ArrowRight, ArrowLeft, Check, User, Bookmark } from 'lucide-react';
@@ -163,6 +163,21 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
     } finally {
       setChromeImporting(false);
     }
+  };
+
+  const handleSkipToFreshDb = async () => {
+    setFinishing(true);
+    const trimmedName = nameInput.trim();
+    if (trimmedName || photoInput) {
+      await saveSettings({
+        ...(trimmedName ? { profileName: trimmedName } : {}),
+        ...(photoInput ? { profilePhoto: photoInput } : {}),
+      });
+    }
+    const freshData = await loadAllData();
+    await saveAllData(freshData);
+    await markWelcomeShown();
+    onComplete();
   };
 
   const handleFinish = async () => {
@@ -427,15 +442,25 @@ export function WelcomeScreen({ onComplete }: WelcomeScreenProps) {
                 <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
                 <span>Back</span>
               </button>
-              <button
-                type="button"
-                onClick={handleFinish}
-                disabled={finishing}
-                className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[13px] font-semibold transition-colors"
-              >
-                <span>{dbConnectedName ? 'Setup & Launch' : 'Finish'}</span>
-                <Check className="w-4 h-4" strokeWidth={2} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSkipToFreshDb}
+                  disabled={finishing}
+                  className="px-4 h-10 rounded-xl bg-[#8ECAE6]/15 hover:bg-[#8ECAE6]/30 text-[#023047] dark:text-[#8ECAE6] text-[12.5px] font-medium transition-colors"
+                >
+                  Skip
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFinish}
+                  disabled={finishing}
+                  className="inline-flex items-center gap-2 px-5 h-10 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[13px] font-semibold transition-colors"
+                >
+                  <span>{dbConnectedName ? 'Setup & Launch' : 'Finish'}</span>
+                  <Check className="w-4 h-4" strokeWidth={2} />
+                </button>
+              </div>
             </div>
           </div>
         )}
