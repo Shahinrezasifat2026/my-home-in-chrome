@@ -15,12 +15,14 @@ export interface GitHubRepoInfo {
 
 export interface ExtensionUpdateInfo {
   hasUpdate: boolean;
+  latestVersion: string;
   latestSha: string;
   shortSha: string;
   commitMessage: string;
   commitDate: string;
   commitUrl: string;
   zipUrl: string;
+  assetName: string;
 }
 
 const REPOS_CACHE_KEY = 'supermark_gh_repos_v1';
@@ -146,6 +148,29 @@ export function setInstalledCommitSha(sha: string): void {
   }
 }
 
+function getCurrentManifestVersion(): string {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.getManifest) {
+      return chrome.runtime.getManifest().version || '1.0.0';
+    }
+  } catch {
+    // ignore
+  }
+  return '1.0.0';
+}
+
+function isNewerSemver(remote: string, local: string): boolean {
+  const r = remote.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const l = local.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(r.length, l.length); i++) {
+    const rv = r[i] ?? 0;
+    const lv = l[i] ?? 0;
+    if (rv > lv) return true;
+    if (rv < lv) return false;
+  }
+  return false;
+}
+
 export async function checkForExtensionUpdate(force = false): Promise<ExtensionUpdateInfo | null> {
   try {
     const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) || '0');
@@ -157,6 +182,46 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
     // ignore
   }
 
+  const currentVersion = getCurrentManifestVersion();
+
+  // 1. Prefer GitHub Releases (/releases/latest)
+  try {
+    const relRes = await fetch(
+      `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/latest`,
+      { headers: buildHeaders(), cache: 'no-store' }
+    );
+    if (relRes.ok) {
+      const rel = await relRes.json();
+      const tag: string = rel.tag_name || '';
+      const zipAsset = (rel.assets || []).find((a: { name?: string }) =>
+        (a.name || '').toLowerCase().endsWith('.zip')
+      );
+      const zipUrl =
+        zipAsset?.browser_download_url ||
+        rel.zipball_url ||
+        `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`;
+      const hasNewerVersion = tag ? isNewerSemver(tag, currentVersion) : false;
+      const installedTag = getInstalledCommitSha();
+      if (!installedTag) {
+        setInstalledCommitSha(tag || currentVersion);
+      }
+      return {
+        hasUpdate: hasNewerVersion && installedTag !== tag,
+        latestVersion: tag || `v${currentVersion}`,
+        latestSha: tag || currentVersion,
+        shortSha: tag || `v${currentVersion}`,
+        commitMessage: rel.name || rel.body || `Release ${tag}`,
+        commitDate: rel.published_at || '',
+        commitUrl: rel.html_url || `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/releases`,
+        zipUrl,
+        assetName: zipAsset?.name || `${GITHUB_REPO}-${tag || 'latest'}.zip`,
+      };
+    }
+  } catch {
+    // fall through to commit check
+  }
+
+  // 2. Fallback: latest commit on main
   const res = await fetch(
     `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/commits/main`,
     { headers: buildHeaders(), cache: 'no-store' }
@@ -172,22 +237,62 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
     setInstalledCommitSha(latestSha);
     return {
       hasUpdate: false,
+      latestVersion: `v${currentVersion}`,
       latestSha,
       shortSha: latestSha.slice(0, 7),
       commitMessage: json.commit?.message || 'Latest commit',
       commitDate: json.commit?.author?.date || '',
       commitUrl: json.html_url || `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}`,
       zipUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`,
+      assetName: `${GITHUB_REPO}-main.zip`,
     };
   }
 
   return {
     hasUpdate: latestSha !== installedSha,
+    latestVersion: `v${currentVersion}`,
     latestSha,
     shortSha: latestSha.slice(0, 7),
     commitMessage: json.commit?.message || 'New update available',
     commitDate: json.commit?.author?.date || '',
     commitUrl: json.html_url || `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}`,
     zipUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`,
+    assetName: `${GITHUB_REPO}-main.zip`,
   };
+}
+
+/**
+ * Downloads the release ZIP silently in the background (no browser tab opened).
+ */
+export async function downloadUpdateSilently(zipUrl: string, filename: string): Promise<void> {
+  if (typeof chrome !== 'undefined' && chrome.downloads?.download) {
+    await new Promise<void>((resolve, reject) => {
+      chrome.downloads.download(
+        {
+          url: zipUrl,
+          filename,
+          saveAs: false,
+        },
+        (downloadId) => {
+          if (chrome.runtime.lastError || !downloadId) {
+            reject(new Error(chrome.runtime.lastError?.message || 'Download failed'));
+          } else {
+            resolve();
+          }
+        }
+      );
+    });
+    return;
+  }
+
+  const res = await fetch(zipUrl);
+  const blob = await res.blob();
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objUrl), 2000);
 }

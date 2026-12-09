@@ -3,7 +3,7 @@
   "name": "My Home in Chrome",
   "version": "1.0.0",
   "description": "My Home in Chrome (My Bookmark) — Smart Chrome new tab replacement with visual bookmark manager, live weather atmosphere, 40+ search engines, Google apps launcher, and local privacy lock.",
-  "permissions": ["storage", "bookmarks", "activeTab", "management", "tabs", "identity", "identity.email"],
+  "permissions": ["storage", "bookmarks", "activeTab", "management", "tabs", "identity", "identity.email", "downloads"],
   "background": {
     "service_worker": "dist/background.js",
     "type": "module"

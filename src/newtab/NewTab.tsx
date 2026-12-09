@@ -34,6 +34,7 @@ import {
   fetchGitHubRepos,
   checkForExtensionUpdate,
   setInstalledCommitSha,
+  downloadUpdateSilently,
 } from '../utils/githubUpdater';
 import {
   WeatherData,
@@ -296,6 +297,7 @@ export function NewTab() {
   const [showUpdatePopup, setShowUpdatePopup] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatusMsg, setUpdateStatusMsg] = useState('');
+  const [updateDownloadState, setUpdateDownloadState] = useState<'idle' | 'downloading' | 'ready' | 'error'>('idle');
 
   const loadGitHubRepos = useCallback(async () => {
     setGhReposLoading(true);
@@ -3107,33 +3109,53 @@ export function NewTab() {
 
             <div className="mt-3 p-3 rounded-xl bg-[#8ECAE6]/10 dark:bg-[#219EBC]/15 border border-[#8ECAE6]/25 dark:border-[#219EBC]/25">
               <p className="text-[12.5px] font-medium text-[#023047] dark:text-[#8ECAE6] line-clamp-2">
-                {updateInfo.commitMessage}
+                {updateDownloadState === 'ready'
+                  ? `Downloaded ${updateInfo.assetName}. Please restart Chrome to apply the update.`
+                  : updateDownloadState === 'error'
+                    ? 'Could not download update package. Please try again.'
+                    : updateInfo.commitMessage}
               </p>
             </div>
 
             <div className="mt-4 flex items-center gap-2">
+              {updateDownloadState === 'ready' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUpdatePopup(false);
+                    if (typeof chrome !== 'undefined' && chrome.runtime?.reload) {
+                      chrome.runtime.reload();
+                    }
+                  }}
+                  className="flex-1 h-9 rounded-xl bg-[#FB8500] hover:bg-[#FFB703] text-white hover:text-[#023047] text-[12.5px] font-semibold transition-colors"
+                >
+                  Restart &amp; Reload Extension
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={updateDownloadState === 'downloading'}
+                  onClick={async () => {
+                    setUpdateDownloadState('downloading');
+                    try {
+                      await downloadUpdateSilently(updateInfo.zipUrl, updateInfo.assetName);
+                      setInstalledCommitSha(updateInfo.latestSha);
+                      setUpdateDownloadState('ready');
+                    } catch {
+                      setUpdateDownloadState('error');
+                    }
+                  }}
+                  className="flex-1 h-9 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[12.5px] font-semibold transition-colors disabled:opacity-60"
+                >
+                  {updateDownloadState === 'downloading' ? 'Downloading…' : 'Update Now'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
-                  setInstalledCommitSha(updateInfo.latestSha);
-                  const a = document.createElement('a');
-                  a.href = updateInfo.zipUrl;
-                  a.download = `${GITHUB_REPO}-main.zip`;
-                  document.body.appendChild(a);
-                  a.click();
-                  a.remove();
                   setShowUpdatePopup(false);
-                  if (typeof chrome !== 'undefined' && chrome.runtime?.reload) {
-                    setTimeout(() => chrome.runtime.reload(), 600);
-                  }
+                  setUpdateDownloadState('idle');
                 }}
-                className="flex-1 h-9 rounded-xl bg-[#219EBC] hover:bg-[#023047] dark:bg-[#FFB703] dark:hover:bg-[#FB8500] text-white dark:text-[#023047] text-[12.5px] font-semibold transition-colors"
-              >
-                Update Now
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowUpdatePopup(false)}
                 className="px-4 h-9 rounded-xl bg-[#8ECAE6]/20 hover:bg-[#8ECAE6]/30 text-[#023047] dark:text-[#8ECAE6] text-[12px] font-medium transition-colors"
               >
                 Later
