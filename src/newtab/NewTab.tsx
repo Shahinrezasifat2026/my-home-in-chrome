@@ -1425,39 +1425,115 @@ export function NewTab() {
                       <span>{formatDate(now)}</span>
                     </div>
 
-                    {/* Clock — Aesthetic Split-Card Timepiece */}
-                    <div className="flex items-center gap-2 sm:gap-3 mt-1">
-                      {/* Hours Tile */}
-                      <div className="relative w-[78px] sm:w-[98px] h-[86px] sm:h-[104px] rounded-2xl bg-white/85 dark:bg-[#023047]/80 backdrop-blur-xl border border-[#8ECAE6]/55 dark:border-[#219EBC]/40 shadow-[0_14px_34px_rgba(2,48,71,0.10)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-center overflow-hidden">
-                        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-[#023047]/[0.06] dark:bg-[#8ECAE6]/[0.10]" />
-                        <span className="relative text-[48px] sm:text-[62px] font-semibold text-[#023047] dark:text-[#8ECAE6] leading-none tracking-[-0.03em] tabular-nums">
-                          {t.hh}
-                        </span>
+                    {/* Clock — Curved-Horizon Glass Widget */}
+                    <div className="relative w-[276px] sm:w-[308px] rounded-[28px] bg-white/85 dark:bg-[#023047]/85 backdrop-blur-2xl border border-[#8ECAE6]/55 dark:border-[#219EBC]/40 shadow-[0_20px_50px_rgba(2,48,71,0.12)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.55)] overflow-hidden pt-4 pb-4 mt-1">
+                      {/* Soft internal atmospheric glow */}
+                      <div
+                        className="pointer-events-none absolute top-14 left-1/2 -translate-x-1/2 w-[240px] h-[110px] rounded-full blur-2xl opacity-35 dark:opacity-40"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, rgba(251,133,0,0.45) 0%, rgba(33,158,188,0.5) 50%, rgba(142,202,230,0.4) 100%)',
+                        }}
+                      />
+
+                      {/* Top Label */}
+                      <div className="relative z-10 text-center text-[12px] font-medium text-[#219EBC] dark:text-[#8ECAE6]/85 tracking-wide">
+                        Local Time · {t.period}
                       </div>
 
-                      {/* Dual-tone Separator */}
-                      <div className="flex flex-col items-center gap-2.5 px-0.5">
-                        <span className="w-2 h-2 rounded-full bg-[#219EBC]" />
-                        <span className="w-2 h-2 rounded-full bg-[#FFB703]" />
+                      {/* Hours : Minutes */}
+                      <div className="relative z-10 flex items-start justify-center gap-4 mt-2 px-5">
+                        <div className="flex flex-col items-center">
+                          <span className="text-[44px] sm:text-[50px] font-semibold text-[#023047] dark:text-white leading-none tracking-[-0.03em] tabular-nums">
+                            {t.hh}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#219EBC] dark:text-[#8ECAE6]/70 mt-1.5">
+                            Hours
+                          </span>
+                        </div>
+
+                        <span className="text-[36px] sm:text-[42px] font-light text-[#219EBC] dark:text-[#8ECAE6]/80 leading-none mt-0.5">
+                          :
+                        </span>
+
+                        <div className="flex flex-col items-center">
+                          <span className="text-[44px] sm:text-[50px] font-semibold text-[#023047] dark:text-white leading-none tracking-[-0.03em] tabular-nums">
+                            {t.mm}
+                          </span>
+                          <span className="text-[11px] font-medium text-[#219EBC] dark:text-[#8ECAE6]/70 mt-1.5">
+                            Minutes
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Minutes Tile */}
-                      <div className="relative w-[78px] sm:w-[98px] h-[86px] sm:h-[104px] rounded-2xl bg-white/85 dark:bg-[#023047]/80 backdrop-blur-xl border border-[#8ECAE6]/55 dark:border-[#219EBC]/40 shadow-[0_14px_34px_rgba(2,48,71,0.10)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-center overflow-hidden">
-                        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-[#023047]/[0.06] dark:bg-[#8ECAE6]/[0.10]" />
-                        <span className="relative text-[48px] sm:text-[62px] font-semibold text-[#023047] dark:text-[#8ECAE6] leading-none tracking-[-0.03em] tabular-nums">
-                          {t.mm}
-                        </span>
+                      {/* Curved Segmented Horizon Bar */}
+                      <div className="relative z-10 w-full -mt-1">
+                        <svg viewBox="0 0 300 32" className="w-full h-7 overflow-visible" fill="none">
+                          {/* Track base */}
+                          <path
+                            d="M 4 6 Q 14 26 42 26 L 258 26 Q 286 26 296 6"
+                            stroke="currentColor"
+                            className="text-[#8ECAE6]/25 dark:text-[#8ECAE6]/20"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                          />
+                          {/* Segmented palette arcs */}
+                          <path
+                            d="M 4 6 Q 14 26 42 26 L 52 26"
+                            stroke="#FB8500"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 58 26 L 128 26"
+                            stroke="#219EBC"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 134 26 L 194 26"
+                            stroke="#8ECAE6"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M 200 26 L 246 26"
+                            stroke="#FFB703"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                          />
+                          {/* Live seconds indicator dot riding along the bar */}
+                          <circle
+                            cx={58 + (now.getSeconds() / 59) * 188}
+                            cy={26}
+                            r="3.2"
+                            fill="#FFFFFF"
+                            stroke="#023047"
+                            strokeWidth="1.5"
+                          />
+                        </svg>
                       </div>
 
-                      {/* AM/PM & Seconds Side Tile */}
-                      <div className="relative w-[54px] sm:w-[62px] h-[86px] sm:h-[104px] rounded-2xl bg-[#8ECAE6]/20 dark:bg-[#219EBC]/15 backdrop-blur-xl border border-[#8ECAE6]/45 dark:border-[#219EBC]/35 flex flex-col items-center justify-between py-3 px-2 overflow-hidden">
-                        <span className="text-[11px] font-bold tracking-[0.14em] text-[#FB8500] dark:text-[#FFB703]">
-                          {t.period}
-                        </span>
-                        <div className="w-6 h-[1px] bg-[#219EBC]/30" />
-                        <span className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#023047] dark:text-[#8ECAE6] leading-none">
-                          {t.ss}
-                        </span>
+                      {/* Compact 2-Column Info Footer */}
+                      <div className="relative z-10 grid grid-cols-2 gap-x-4 gap-y-1.5 px-6 pt-1 text-[11.5px] font-medium text-[#023047] dark:text-[#8ECAE6]">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-[3px] bg-[#FB8500] shrink-0" />
+                          <span className="tabular-nums">{t.ss}s Seconds</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-[3px] bg-[#FFB703] shrink-0" />
+                          <span>{theme === 'light' ? 'Daytime' : 'Nighttime'}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-[3px] bg-[#219EBC] shrink-0" />
+                          <span className="truncate">{weather ? weather.city : 'Local'}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-[3px] bg-[#8ECAE6] shrink-0" />
+                          <span className="tabular-nums truncate">
+                            {weather ? `${formatTemp(weather.tempC, weatherUnit)} · ${getWeatherLabel(weather.code)}` : t.period}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
