@@ -3010,14 +3010,28 @@ export function NewTab() {
             </div>
 
             <div className="mt-3 p-3 rounded-xl bg-[#8ECAE6]/10 dark:bg-[#219EBC]/15 border border-[#8ECAE6]/25 dark:border-[#219EBC]/25">
-              <p className="text-[12.5px] font-medium text-[#023047] dark:text-[#8ECAE6] line-clamp-2">
+              <p className="text-[12.5px] font-medium text-[#023047] dark:text-[#8ECAE6] line-clamp-3">
                 {updateDownloadState === 'ready'
-                  ? `Downloaded ${updateInfo.assetName}. Please restart Chrome to apply the update.`
+                  ? `Downloaded ${updateInfo.assetName} to Downloads. Run update-extension.bat (or paste the Auto-Replace CMD) to extract & replace the extension folder, then click Reload.`
                   : updateDownloadState === 'error'
                     ? 'Could not download update package. Please try again.'
                     : updateInfo.commitMessage}
               </p>
             </div>
+
+            {updateDownloadState === 'ready' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const cmd = `powershell -NoProfile -Command "$z=Join-Path $env:USERPROFILE 'Downloads\\${updateInfo.assetName}'; $d=Join-Path $env:USERPROFILE '${GITHUB_REPO}'; if(Test-Path $z){ Expand-Archive $z $d -Force; Remove-Item $z -Force; Write-Host 'Updated!' }"`;
+                  navigator.clipboard?.writeText(cmd);
+                  setUpdateStatusMsg('Auto-Replace CMD copied');
+                }}
+                className="mt-2.5 w-full h-8 rounded-xl bg-[#8ECAE6]/20 hover:bg-[#8ECAE6]/35 dark:bg-[#219EBC]/20 dark:hover:bg-[#219EBC]/35 text-[#023047] dark:text-[#8ECAE6] text-[11.5px] font-semibold transition-colors"
+              >
+                {updateStatusMsg === 'Auto-Replace CMD copied' ? 'Copied! Paste in CMD to auto-unzip & replace' : 'Copy Auto-Replace CMD (Unzip & Replace)'}
+              </button>
+            )}
 
             <div className="mt-4 flex items-center gap-2">
               {updateDownloadState === 'ready' ? (
