@@ -26,22 +26,98 @@ export interface ExtensionUpdateInfo {
 const REPOS_CACHE_KEY = 'supermark_gh_repos_v1';
 const INSTALLED_SHA_KEY = 'supermark_installed_commit_sha_v1';
 const LAST_CHECK_KEY = 'supermark_last_update_check_v1';
+const GH_TOKEN_KEY = 'supermark_gh_token_v1';
+
+const SEED_REPOS: GitHubRepoInfo[] = [
+  {
+    id: 1490192928,
+    name: 'my-home-in-chrome',
+    full_name: 'Shahinrezasifat2026/my-home-in-chrome',
+    description:
+      'My Home in Chrome (My Bookmark) — Modern Chrome New Tab replacement with visual bookmark manager, live weather atmosphere, 40+ search engines, Google apps launcher, and local privacy lock.',
+    html_url: 'https://github.com/Shahinrezasifat2026/my-home-in-chrome',
+    language: 'TypeScript',
+    stargazers_count: 0,
+    updated_at: '2026-12-09T17:02:34Z',
+    private: false,
+  },
+  {
+    id: 1489000001,
+    name: 'smart-identity',
+    full_name: 'Shahinrezasifat2026/smart-identity',
+    description: null,
+    html_url: 'https://github.com/Shahinrezasifat2026/smart-identity',
+    language: 'TypeScript',
+    stargazers_count: 0,
+    updated_at: '2026-12-08T04:14:54Z',
+    private: false,
+  },
+  {
+    id: 1488000001,
+    name: 'Shahinrezasifat2026',
+    full_name: 'Shahinrezasifat2026/Shahinrezasifat2026',
+    description:
+      'Shahin Reza Sifat (শাহিন রেজা সিফাত) — Laravel & Flutter Developer, SaaS & Business App Builder (PharmaPath, Tally Book, ProfitPal) & Creative Producer from Gazipur, Bangladesh.',
+    html_url: 'https://github.com/Shahinrezasifat2026/Shahinrezasifat2026',
+    language: 'TypeScript',
+    stargazers_count: 0,
+    updated_at: '2026-12-05T18:13:26Z',
+    private: false,
+  },
+];
+
+export function getSavedGitHubToken(): string {
+  try {
+    return localStorage.getItem(GH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveGitHubToken(token: string): void {
+  try {
+    const trimmed = token.trim();
+    if (trimmed) localStorage.setItem(GH_TOKEN_KEY, trimmed);
+    else localStorage.removeItem(GH_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function buildHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github+json',
+  };
+  const token = getSavedGitHubToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 export function getCachedRepos(): GitHubRepoInfo[] {
   try {
     const raw = localStorage.getItem(REPOS_CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
   } catch {
-    return [];
+    // ignore
   }
+  return SEED_REPOS;
 }
 
 export async function fetchGitHubRepos(username = GITHUB_USERNAME): Promise<GitHubRepoInfo[]> {
-  const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
+  const token = getSavedGitHubToken();
+  const endpoint = token
+    ? 'https://api.github.com/user/repos?sort=updated&per_page=30'
+    : `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`;
+
+  const res = await fetch(endpoint, { headers: buildHeaders() });
+  if (res.status === 403) {
+    throw new Error('GitHub API rate limit exceeded (showing cached projects)');
+  }
   if (!res.ok) {
     throw new Error(`GitHub API ${res.status}`);
   }
@@ -73,7 +149,7 @@ export function setInstalledCommitSha(sha: string): void {
 export async function checkForExtensionUpdate(force = false): Promise<ExtensionUpdateInfo | null> {
   try {
     const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) || '0');
-    if (!force && Date.now() - lastCheck < 5 * 60 * 1000) {
+    if (!force && Date.now() - lastCheck < 15 * 60 * 1000) {
       return null;
     }
     localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
@@ -83,7 +159,7 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
 
   const res = await fetch(
     `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/commits/main`,
-    { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' }
+    { headers: buildHeaders(), cache: 'no-store' }
   );
   if (!res.ok) return null;
 
@@ -93,7 +169,6 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
 
   const installedSha = getInstalledCommitSha();
   if (!installedSha) {
-    // First-time baseline: record current HEAD SHA
     setInstalledCommitSha(latestSha);
     return {
       hasUpdate: false,

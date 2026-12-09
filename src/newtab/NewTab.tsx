@@ -301,8 +301,8 @@ export function NewTab() {
     try {
       const list = await fetchGitHubRepos(GITHUB_USERNAME);
       setGhRepos(list);
-    } catch {
-      setGhReposError('Could not load repositories');
+    } catch (err) {
+      setGhReposError((err as Error)?.message || 'Could not load repositories');
     } finally {
       setGhReposLoading(false);
     }
