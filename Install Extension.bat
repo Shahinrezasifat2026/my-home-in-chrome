@@ -40,6 +40,42 @@ if not defined BROWSER (
   exit /b 1
 )
 
+:: Detect Chrome profiles from Local State
+set "PROFILE_DIR="
+set "LOCAL_STATE=%LocalAppData%\Google\Chrome\User Data\Local State"
+if exist "%LOCAL_STATE%" (
+  for /f "usebackq delims=" %%P in (`powershell -NoProfile -Command "$c = (Get-Content -Raw '%LOCAL_STATE%' | ConvertFrom-Json).profile.info_cache; if($c){ $i=1; foreach($p in $c.PSObject.Properties){ $n=$p.Value.name; $e=$p.Value.user_name; $lbl=if($e){$n+' ('+$e+')'}else{$n}; Write-Output ($i.ToString()+';'+$p.Name+';'+$lbl); $i++ } }"`) do (
+    for /f "tokens=1,2,3 delims=;" %%A in ("%%P") do (
+      set "P_DIR_%%A=%%B"
+      set "P_LBL_%%A=%%C"
+      set "P_COUNT=%%A"
+    )
+  )
+)
+
+if defined P_COUNT (
+  if !P_COUNT! gtr 1 (
+    echo   Available Chrome Profiles:
+    echo   --------------------------------------------------
+    for /l %%I in (1,1,!P_COUNT!) do (
+      echo     [%%I] !P_LBL_%%I!  ^(!P_DIR_%%I!^)
+    )
+    echo.
+    set "CHOICE="
+    set /p "CHOICE=  Select profile number (1-!P_COUNT!, or Enter for [1]): "
+    if not defined CHOICE set "CHOICE=1"
+    if defined P_DIR_!CHOICE! (
+      call set "PROFILE_DIR=%%P_DIR_!CHOICE!%%"
+    ) else (
+      set "PROFILE_DIR=!P_DIR_1!"
+    )
+    echo.
+    echo   Selected profile: !PROFILE_DIR!
+  ) else (
+    set "PROFILE_DIR=!P_DIR_1!"
+  )
+)
+
 echo   Launching browser...
 echo   If the extension does not appear automatically:
 echo     1. Turn ON "Developer mode" ^(top-right^)
@@ -47,6 +83,10 @@ echo     2. Click "Load unpacked"
 echo     3. Press Ctrl+V and press Enter
 echo.
 
-start "" "%BROWSER%" --load-extension="%EXT_DIR%" "chrome://extensions/"
+if defined PROFILE_DIR (
+  start "" "%BROWSER%" --profile-directory="%PROFILE_DIR%" --load-extension="%EXT_DIR%" "chrome://extensions/"
+) else (
+  start "" "%BROWSER%" --load-extension="%EXT_DIR%" "chrome://extensions/"
+)
 timeout /t 2 >nul
 exit /b 0

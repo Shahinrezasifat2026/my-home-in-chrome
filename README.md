@@ -46,7 +46,7 @@ Open **Command Prompt (CMD)**, paste this single command, and press **Enter** (n
 powershell -NoProfile -Command "$d=\"$env:USERPROFILE\my-home-in-chrome\"; if(Test-Path $d){Remove-Item $d -Recurse -Force}; Invoke-WebRequest 'https://github.com/Shahinrezasifat2026/my-home-in-chrome/archive/refs/heads/main.zip' -OutFile \"$env:TEMP\mhic.zip\"; Expand-Archive \"$env:TEMP\mhic.zip\" $env:USERPROFILE -Force; Rename-Item \"$env:USERPROFILE\my-home-in-chrome-main\" 'my-home-in-chrome'; Remove-Item \"$env:TEMP\mhic.zip\"; Start-Process \"$d\Install Extension.bat\""
 ```
 
-It automatically downloads the extension, extracts it to `%USERPROFILE%\my-home-in-chrome`, copies the path to your clipboard, and launches Chrome (`chrome://extensions/`).
+It automatically downloads the extension, extracts it to `%USERPROFILE%\my-home-in-chrome`, lets you choose which **Chrome profile** to install into (when multiple profiles exist), copies the path to your clipboard, and launches Chrome (`chrome://extensions/`).
 
 ### Option 2: Load Unpacked Manually
 
