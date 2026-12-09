@@ -171,20 +171,82 @@ function isNewerSemver(remote: string, local: string): boolean {
   return false;
 }
 
-export async function checkForExtensionUpdate(force = false): Promise<ExtensionUpdateInfo | null> {
-  try {
-    const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) || '0');
-    if (!force && Date.now() - lastCheck < 15 * 60 * 1000) {
-      return null;
-    }
-    localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
-  } catch {
-    // ignore
-  }
-
+export async function checkForExtensionUpdate(_force = false): Promise<ExtensionUpdateInfo | null> {
   const currentVersion = getCurrentManifestVersion();
 
-  // 1. Prefer GitHub Releases (/releases/latest)
+  // 1. Instant, zero-rate-limit check via raw.githubusercontent.com (works even on light/slow internet)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const rawRes = await fetch(
+      `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPO}/main/public/manifest.json?t=${Date.now()}`,
+      { cache: 'no-store', signal: controller.signal }
+    );
+    clearTimeout(timer);
+
+    if (rawRes.ok) {
+      const rawManifest = await rawRes.json();
+      const remoteVersion: string = rawManifest?.version || '';
+      if (remoteVersion && isNewerSemver(remoteVersion, currentVersion)) {
+        const tag = `v${remoteVersion.replace(/^v/i, '')}`;
+        let zipUrl = `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/download/${tag}/${GITHUB_REPO}-${tag}.zip`;
+        let assetName = `${GITHUB_REPO}-${tag}.zip`;
+        let commitMessage = `New version ${tag} is ready to install.`;
+
+        // Best-effort fetch release notes/asset if API isn't rate-limited
+        try {
+          const relRes = await fetch(
+            `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/latest`,
+            { headers: buildHeaders(), cache: 'no-store' }
+          );
+          if (relRes.ok) {
+            const rel = await relRes.json();
+            const zipAsset = (rel.assets || []).find((a: { name?: string }) =>
+              (a.name || '').toLowerCase().endsWith('.zip')
+            );
+            if (zipAsset?.browser_download_url) {
+              zipUrl = zipAsset.browser_download_url;
+              assetName = zipAsset.name || assetName;
+            }
+            if (rel.name || rel.body) {
+              commitMessage = rel.name || rel.body;
+            }
+          }
+        } catch {
+          // ignore API error; raw manifest check already succeeded
+        }
+
+        return {
+          hasUpdate: true,
+          latestVersion: tag,
+          latestSha: tag,
+          shortSha: tag,
+          commitMessage,
+          commitDate: new Date().toISOString(),
+          commitUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/tag/${tag}`,
+          zipUrl,
+          assetName,
+        };
+      }
+
+      // Current version is up to date with main
+      return {
+        hasUpdate: false,
+        latestVersion: `v${currentVersion}`,
+        latestSha: `v${currentVersion}`,
+        shortSha: `v${currentVersion}`,
+        commitMessage: 'Up to date',
+        commitDate: '',
+        commitUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/releases`,
+        zipUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/latest`,
+        assetName: `${GITHUB_REPO}-v${currentVersion}.zip`,
+      };
+    }
+  } catch {
+    // fall through to API check if raw.githubusercontent.com failed
+  }
+
+  // 2. Fallback: GitHub Releases API
   try {
     const relRes = await fetch(
       `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/releases/latest`,
@@ -201,12 +263,8 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
         rel.zipball_url ||
         `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`;
       const hasNewerVersion = tag ? isNewerSemver(tag, currentVersion) : false;
-      const installedTag = getInstalledCommitSha();
-      if (!installedTag) {
-        setInstalledCommitSha(tag || currentVersion);
-      }
       return {
-        hasUpdate: hasNewerVersion && installedTag !== tag,
+        hasUpdate: hasNewerVersion,
         latestVersion: tag || `v${currentVersion}`,
         latestSha: tag || currentVersion,
         shortSha: tag || `v${currentVersion}`,
@@ -218,47 +276,10 @@ export async function checkForExtensionUpdate(force = false): Promise<ExtensionU
       };
     }
   } catch {
-    // fall through to commit check
+    // ignore
   }
 
-  // 2. Fallback: latest commit on main
-  const res = await fetch(
-    `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPO}/commits/main`,
-    { headers: buildHeaders(), cache: 'no-store' }
-  );
-  if (!res.ok) return null;
-
-  const json = await res.json();
-  const latestSha: string = json.sha;
-  if (!latestSha) return null;
-
-  const installedSha = getInstalledCommitSha();
-  if (!installedSha) {
-    setInstalledCommitSha(latestSha);
-    return {
-      hasUpdate: false,
-      latestVersion: `v${currentVersion}`,
-      latestSha,
-      shortSha: latestSha.slice(0, 7),
-      commitMessage: json.commit?.message || 'Latest commit',
-      commitDate: json.commit?.author?.date || '',
-      commitUrl: json.html_url || `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}`,
-      zipUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`,
-      assetName: `${GITHUB_REPO}-main.zip`,
-    };
-  }
-
-  return {
-    hasUpdate: latestSha !== installedSha,
-    latestVersion: `v${currentVersion}`,
-    latestSha,
-    shortSha: latestSha.slice(0, 7),
-    commitMessage: json.commit?.message || 'New update available',
-    commitDate: json.commit?.author?.date || '',
-    commitUrl: json.html_url || `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}`,
-    zipUrl: `https://github.com/${GITHUB_USERNAME}/${GITHUB_REPO}/archive/refs/heads/main.zip`,
-    assetName: `${GITHUB_REPO}-main.zip`,
-  };
+  return null;
 }
 
 /**

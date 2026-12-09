@@ -332,6 +332,9 @@ export function NewTab() {
 
   useEffect(() => {
     runUpdateCheck(false);
+    const onOnline = () => runUpdateCheck(false);
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
   }, [runUpdateCheck]);
 
   const profilePhotoRef = useRef<HTMLInputElement>(null);
@@ -2976,7 +2979,7 @@ export function NewTab() {
       {/* Auto Update Available Popup */}
       {showUpdatePopup && updateInfo && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[160] animate-fade-in"
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[260] animate-fade-in"
           onClick={() => setShowUpdatePopup(false)}
         >
           <div
