@@ -1,5 +1,5 @@
 export const GITHUB_USERNAME = 'Shahinrezasifat2026';
-export const GITHUB_REPO = 'super-mark';
+export const GITHUB_REPO = 'my-home-in-chrome';
 
 export interface GitHubRepoInfo {
   id: number;

@@ -1,6 +1,27 @@
 {
-  "name": "home-extension",
+  "name": "my-home-in-chrome",
   "version": "1.0.0",
+  "description": "My Home in Chrome (My Bookmark) — Modern Chrome New Tab Replacement, Visual Bookmark Manager, Live Weather Atmosphere & Multi-Search Dashboard.",
+  "keywords": [
+    "chrome-extension",
+    "new-tab",
+    "bookmark-manager",
+    "my-home-in-chrome",
+    "my-bookmark",
+    "weather-dashboard",
+    "search-engine-switcher",
+    "manifest-v3",
+    "react",
+    "typescript",
+    "tailwindcss"
+  ],
+  "author": "Shahin Reza Sifat",
+  "license": "MIT",
+  "homepage": "https://github.com/Shahinrezasifat2026/my-home-in-chrome",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Shahinrezasifat2026/my-home-in-chrome.git"
+  },
   "private": true,
   "scripts": {
     "dev": "webpack --mode development --watch",

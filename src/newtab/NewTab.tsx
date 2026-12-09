@@ -277,7 +277,7 @@ export function NewTab() {
   const [showSettings, setShowSettings] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string>('');
   const [profileName, setProfileName] = useState<string>('');
-  const [chromeProfile, setChromeProfile] = useState<ChromeProfileInfo>({ email: '', displayName: 'Super Mark', initials: 'SM' });
+  const [chromeProfile, setChromeProfile] = useState<ChromeProfileInfo>({ email: '', displayName: 'My Home in Chrome', initials: 'MH' });
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showGoogleApps, setShowGoogleApps] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(() => getCachedWeather());
