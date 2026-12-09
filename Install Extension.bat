@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-title Install Super Mark Extension
+title Install My Home in Chrome Extension
 
 :: Get the folder where this script is located (works on any PC / drive)
 set "EXT_DIR=%~dp0"
@@ -10,7 +10,7 @@ if "%EXT_DIR:~-1%"=="\" set "EXT_DIR=%EXT_DIR:~0,-1%"
 echo %EXT_DIR%| clip
 
 echo ==================================================
-echo   Super Mark - Extension Installer
+echo   My Home in Chrome - Extension Installer
 echo ==================================================
 echo.
 echo   Extension folder:
