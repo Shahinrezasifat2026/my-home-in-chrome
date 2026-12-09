@@ -122,6 +122,54 @@ export async function connectLocalDatabaseFile(currentData?: StorageData): Promi
 }
 
 /**
+ * Prompts the user to select an existing local JSON database file,
+ * reads its data, and saves the handle in IndexedDB as the live database.
+ */
+export async function openExistingLocalDatabaseFile(): Promise<{
+  ok: boolean;
+  name?: string;
+  data?: Partial<StorageData>;
+  error?: string;
+}> {
+  try {
+    const picker = (window as unknown as {
+      showOpenFilePicker?: (opts: unknown) => Promise<FileSystemFileHandle[]>;
+    }).showOpenFilePicker;
+
+    if (!picker) {
+      return { ok: false, error: 'File System Access API is not supported in this browser' };
+    }
+
+    const [handle] = await picker({
+      multiple: false,
+      types: [
+        {
+          description: 'JSON Database',
+          accept: { 'application/json': ['.json'] },
+        },
+      ],
+    });
+
+    if (!handle) return { ok: false, error: 'No file selected' };
+
+    const file = await handle.getFile();
+    const text = await file.text();
+    const parsed = JSON.parse(text) as Partial<StorageData>;
+    if (!parsed || (!Array.isArray(parsed.bookmarks) && !Array.isArray(parsed.folders) && !parsed.settings)) {
+      return { ok: false, error: 'Invalid database JSON file' };
+    }
+
+    await saveFileHandle(handle);
+    return { ok: true, name: handle.name, data: parsed };
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') {
+      return { ok: false, error: 'Cancelled' };
+    }
+    return { ok: false, error: (err as Error)?.message || 'Failed to open database file' };
+  }
+}
+
+/**
  * Checks if a local database file handle is saved and currently writable.
  */
 export async function getLocalDatabaseStatus(): Promise<{ connected: boolean; name?: string; needsPermission?: boolean }> {

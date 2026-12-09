@@ -17,7 +17,7 @@ import { useTheme } from '../context/ThemeContext';
 import { importFromChrome, exportToJson, importFromJson } from '../utils/importExport';
 import { isPasswordSet, setPassword as storageSetPassword, verifyPassword, removePassword, getNonRemoveEnabled, setNonRemoveEnabled, loadAllData, saveSettings, isSessionUnlocked, setSessionUnlocked, clearSessionUnlocked } from '../utils/storage';
 import { ChromeProfileInfo, getChromeProfileInfo } from '../utils/profile';
-import { connectLocalDatabaseFile, getLocalDatabaseStatus, writeToLocalDatabase } from '../utils/localDatabase';
+import { connectLocalDatabaseFile, openExistingLocalDatabaseFile, getLocalDatabaseStatus, writeToLocalDatabase } from '../utils/localDatabase';
 import { FAVOURITE_GOOGLE_APPS, MORE_GOOGLE_APPS, GoogleAppIcon } from './googleAppIcons';
 import {
   WeatherAtmosphere,
@@ -1425,28 +1425,39 @@ export function NewTab() {
                       <span>{formatDate(now)}</span>
                     </div>
 
-                    {/* Clock */}
-                    <div className="flex flex-col items-center">
-                      <div className="flex items-end gap-2.5">
-                        <span className="text-[64px] sm:text-[84px] font-medium text-[#023047] dark:text-[#8ECAE6] leading-[0.9] tracking-[-0.04em] tabular-nums">
+                    {/* Clock — Aesthetic Split-Card Timepiece */}
+                    <div className="flex items-center gap-2 sm:gap-3 mt-1">
+                      {/* Hours Tile */}
+                      <div className="relative w-[78px] sm:w-[98px] h-[86px] sm:h-[104px] rounded-2xl bg-white/85 dark:bg-[#023047]/80 backdrop-blur-xl border border-[#8ECAE6]/55 dark:border-[#219EBC]/40 shadow-[0_14px_34px_rgba(2,48,71,0.10)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-center overflow-hidden">
+                        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-[#023047]/[0.06] dark:bg-[#8ECAE6]/[0.10]" />
+                        <span className="relative text-[48px] sm:text-[62px] font-semibold text-[#023047] dark:text-[#8ECAE6] leading-none tracking-[-0.03em] tabular-nums">
                           {t.hh}
-                          <span className="text-[#219EBC] mx-0.5 font-light">:</span>
+                        </span>
+                      </div>
+
+                      {/* Dual-tone Separator */}
+                      <div className="flex flex-col items-center gap-2.5 px-0.5">
+                        <span className="w-2 h-2 rounded-full bg-[#219EBC]" />
+                        <span className="w-2 h-2 rounded-full bg-[#FFB703]" />
+                      </div>
+
+                      {/* Minutes Tile */}
+                      <div className="relative w-[78px] sm:w-[98px] h-[86px] sm:h-[104px] rounded-2xl bg-white/85 dark:bg-[#023047]/80 backdrop-blur-xl border border-[#8ECAE6]/55 dark:border-[#219EBC]/40 shadow-[0_14px_34px_rgba(2,48,71,0.10)] dark:shadow-[0_18px_42px_rgba(0,0,0,0.45)] flex items-center justify-center overflow-hidden">
+                        <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[1px] bg-[#023047]/[0.06] dark:bg-[#8ECAE6]/[0.10]" />
+                        <span className="relative text-[48px] sm:text-[62px] font-semibold text-[#023047] dark:text-[#8ECAE6] leading-none tracking-[-0.03em] tabular-nums">
                           {t.mm}
                         </span>
-                        <div className="flex flex-col items-start justify-end pb-1.5 leading-none gap-1">
-                          <span className="text-[12px] font-semibold tracking-[0.14em] text-[#FB8500] dark:text-[#FFB703]">
-                            {t.period}
-                          </span>
-                          <span className="text-[20px] sm:text-[24px] font-mono font-normal tabular-nums text-[#219EBC] dark:text-[#8ECAE6]/75">
-                            {t.ss}
-                          </span>
-                        </div>
                       </div>
-                      <div className="w-full h-[2px] mt-3 rounded-full bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 overflow-hidden">
-                        <div
-                          className="h-full bg-[#219EBC] dark:bg-[#FFB703] transition-[width] duration-300 ease-linear"
-                          style={{ width: `${(now.getSeconds() / 59) * 100}%` }}
-                        />
+
+                      {/* AM/PM & Seconds Side Tile */}
+                      <div className="relative w-[54px] sm:w-[62px] h-[86px] sm:h-[104px] rounded-2xl bg-[#8ECAE6]/20 dark:bg-[#219EBC]/15 backdrop-blur-xl border border-[#8ECAE6]/45 dark:border-[#219EBC]/35 flex flex-col items-center justify-between py-3 px-2 overflow-hidden">
+                        <span className="text-[11px] font-bold tracking-[0.14em] text-[#FB8500] dark:text-[#FFB703]">
+                          {t.period}
+                        </span>
+                        <div className="w-6 h-[1px] bg-[#219EBC]/30" />
+                        <span className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#023047] dark:text-[#8ECAE6] leading-none">
+                          {t.ss}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2243,6 +2254,26 @@ export function NewTab() {
                             }
                           >
                             {localDbStatus.connected ? 'Change file' : 'Connect database.json'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await openExistingLocalDatabaseFile();
+                              if (!res.ok) {
+                                if (res.error && res.error !== 'Cancelled') setLocalDbMsg(res.error);
+                                return;
+                              }
+                              if (res.data) {
+                                await importFromJson(JSON.stringify(res.data));
+                              }
+                              const status = await getLocalDatabaseStatus();
+                              setLocalDbStatus(status);
+                              setLocalDbMsg(`Loaded & connected: ${res.name}`);
+                              window.location.reload();
+                            }}
+                            className="ios-btn px-3 h-8 text-[12px] bg-[#8ECAE6]/20 dark:bg-[#219EBC]/20 text-[#023047] dark:text-[#8ECAE6] border border-[#8ECAE6]/40 dark:border-[#219EBC]/40"
+                          >
+                            Load existing DB
                           </button>
                           {localDbStatus.connected && (
                             <button
